@@ -41,19 +41,19 @@ reason = "ppv-lite86 0.2.21 types.rs RotateEachWord32. Four by-value rotations, 
 file = "src/external/ppv_lite86.rs"
 kind = "external_trait_specification"
 symbol = "ExStoreBytes"
-reason = "Existing ppv-lite86 0.2.21 StoreBytes::write_le specification for Store<vec128_storage> + Vec4<u32>. For a 16-byte output slice it trusts that the final bytes are the four logical words in little-endian order. This does not verify the get_seed dispatch body."
+reason = "ppv-lite86 0.2.21 src/types.rs:287. Trait declaration only. No byte conversion is specified here. The get_seed dispatch remains trusted separately."
 
 [[tcb.allow]]
 file = "src/external/ppv_lite86.rs"
 kind = "external_trait_specification"
 symbol = "ExVec4"
-reason = "Existing ppv-lite86 0.2.21 Vec4<W> specification for W: SpecScalar. For indices below four, extract returns the selected logical scalar and insert updates exactly that word in spec_vec4. These trusted contracts support the verified add_pos implementation."
+reason = "ppv-lite86 0.2.21 src/types.rs:70-76. Only Self: Vec4<W> satisfying obeys_vec4 for this W: SpecScalar gets the extract and single-word insert laws for indices below four. add_pos requires this for u32. No concrete implementation is granted this predicate."
 
 [[tcb.allow]]
 file = "src/external/ppv_lite86.rs"
 kind = "external_trait_specification"
 symbol = "ExLaneWords4"
-reason = "Existing ppv-lite86 0.2.21 LaneWords4 specification. The three by-value shuffles 1230, 2301 and 3012 are trusted to implement the corresponding spec_lanes4 permutations within each complete four-word group. The inverse and sixteen-word mapping lemmas are proved separately."
+reason = "ppv-lite86 0.2.21 src/types.rs:95-99. The 1230, 2301 and 3012 permutation laws require the receiver to satisfy obeys_shuffle. The generic diagonalization helpers require this predicate. No concrete backend is opted in."
 
 [[tcb.allow]]
 file = "src/external/ppv_lite86.rs"
@@ -71,7 +71,7 @@ reason = "ppv-lite86 0.2.21 src/types.rs:209-214,246-256,280-285. Store extensio
 file = "src/external/ppv_lite86.rs"
 kind = "external_trait_specification"
 symbol = "ExMachine"
-reason = "ppv-lite86 0.2.21 src/types.rs:246-264,280-285. Machine::vec delegates to MultiLane. Machine::unpack preserves the first 128 bits for vec128_storage and the complete view only on explicit opt-in. For 128-bit vectors, Machine::read_le decodes exactly 16 bytes into four little-endian u32 words."
+reason = "ppv-lite86 0.2.21 src/types.rs:246-256,280-285. Machine::vec uses the MultiLane opt-in. Machine::unpack delegates to Store in the default implementation. Its four-word law requires narrow storage and preserves_vec4 for the specific Machine, storage and destination vector. The full view requires StoreSpec::preserves_words. No read_le guarantee is assumed."
 
 [[tcb.allow]]
 file = "src/external/ppv_ops.rs"

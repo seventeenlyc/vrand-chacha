@@ -30,7 +30,8 @@ use ppv_lite86::{
 #[cfg(verus_keep_ghost)]
 use crate::external::{
     lemma_shuffle16, lemma_shuffle_inverse, mapping16, spec_lanes4, spec_shuffle_lane_1230,
-    spec_shuffle_lane_2301, spec_shuffle_lane_3012, spec_u32_byte, spec_vec4,
+    spec_shuffle_lane_2301, spec_shuffle_lane_3012, spec_u32_byte, spec_vec4, LaneWords4Spec,
+    MachineSpec, Vec4Spec,
 };
 
 pub(crate) const BLOCK: usize = 16;
@@ -158,17 +159,19 @@ pub(crate) fn round<
 Keep x immutable for the postcondition and apply the same shuffles to a local copy.
 */
 #[verus_verify]
-#[verus_spec(result => ensures
-    spec_lanes4(result.a) == spec_lanes4(x.a),
-    spec_lanes4(result.b) == spec_shuffle_lane_3012(spec_lanes4(x.b)),
-    spec_lanes4(result.c) == spec_shuffle_lane_2301(spec_lanes4(x.c)),
-    spec_lanes4(result.d) == spec_shuffle_lane_1230(spec_lanes4(x.d)),
-    spec_shuffle_lane_1230(spec_lanes4(result.b)) == spec_lanes4(x.b),
-    spec_shuffle_lane_2301(spec_lanes4(result.c)) == spec_lanes4(x.c),
-    spec_shuffle_lane_3012(spec_lanes4(result.d)) == spec_lanes4(x.d),
-    spec_lanes4(x.b).len() == 16 ==> mapping16(spec_lanes4(x.b), spec_lanes4(result.b), 1),
-    spec_lanes4(x.c).len() == 16 ==> mapping16(spec_lanes4(x.c), spec_lanes4(result.c), 2),
-    spec_lanes4(x.d).len() == 16 ==> mapping16(spec_lanes4(x.d), spec_lanes4(result.d), 3))]
+#[verus_spec(result =>
+    requires V::obeys_shuffle(),
+    ensures
+        spec_lanes4(result.a) == spec_lanes4(x.a),
+        spec_lanes4(result.b) == spec_shuffle_lane_3012(spec_lanes4(x.b)),
+        spec_lanes4(result.c) == spec_shuffle_lane_2301(spec_lanes4(x.c)),
+        spec_lanes4(result.d) == spec_shuffle_lane_1230(spec_lanes4(x.d)),
+        spec_shuffle_lane_1230(spec_lanes4(result.b)) == spec_lanes4(x.b),
+        spec_shuffle_lane_2301(spec_lanes4(result.c)) == spec_lanes4(x.c),
+        spec_shuffle_lane_3012(spec_lanes4(result.d)) == spec_lanes4(x.d),
+        spec_lanes4(x.b).len() == 16 ==> mapping16(spec_lanes4(x.b), spec_lanes4(result.b), 1),
+        spec_lanes4(x.c).len() == 16 ==> mapping16(spec_lanes4(x.c), spec_lanes4(result.c), 2),
+        spec_lanes4(x.d).len() == 16 ==> mapping16(spec_lanes4(x.d), spec_lanes4(result.d), 3))]
 #[inline(always)]
 pub(crate) fn diagonalize<V: LaneWords4>(x: State<V>) -> State<V> {
     proof! {
@@ -189,17 +192,19 @@ pub(crate) fn diagonalize<V: LaneWords4>(x: State<V>) -> State<V> {
 Keep x immutable for the postcondition and apply the same inverse shuffles to a local copy.
 */
 #[verus_verify]
-#[verus_spec(result => ensures
-    spec_lanes4(result.a) == spec_lanes4(x.a),
-    spec_lanes4(result.b) == spec_shuffle_lane_1230(spec_lanes4(x.b)),
-    spec_lanes4(result.c) == spec_shuffle_lane_2301(spec_lanes4(x.c)),
-    spec_lanes4(result.d) == spec_shuffle_lane_3012(spec_lanes4(x.d)),
-    spec_shuffle_lane_3012(spec_lanes4(result.b)) == spec_lanes4(x.b),
-    spec_shuffle_lane_2301(spec_lanes4(result.c)) == spec_lanes4(x.c),
-    spec_shuffle_lane_1230(spec_lanes4(result.d)) == spec_lanes4(x.d),
-    spec_lanes4(x.b).len() == 16 ==> mapping16(spec_lanes4(x.b), spec_lanes4(result.b), 3),
-    spec_lanes4(x.c).len() == 16 ==> mapping16(spec_lanes4(x.c), spec_lanes4(result.c), 2),
-    spec_lanes4(x.d).len() == 16 ==> mapping16(spec_lanes4(x.d), spec_lanes4(result.d), 1))]
+#[verus_spec(result =>
+    requires V::obeys_shuffle(),
+    ensures
+        spec_lanes4(result.a) == spec_lanes4(x.a),
+        spec_lanes4(result.b) == spec_shuffle_lane_1230(spec_lanes4(x.b)),
+        spec_lanes4(result.c) == spec_shuffle_lane_2301(spec_lanes4(x.c)),
+        spec_lanes4(result.d) == spec_shuffle_lane_3012(spec_lanes4(x.d)),
+        spec_shuffle_lane_3012(spec_lanes4(result.b)) == spec_lanes4(x.b),
+        spec_shuffle_lane_2301(spec_lanes4(result.c)) == spec_lanes4(x.c),
+        spec_shuffle_lane_1230(spec_lanes4(result.d)) == spec_lanes4(x.d),
+        spec_lanes4(x.b).len() == 16 ==> mapping16(spec_lanes4(x.b), spec_lanes4(result.b), 3),
+        spec_lanes4(x.c).len() == 16 ==> mapping16(spec_lanes4(x.c), spec_lanes4(result.c), 2),
+        spec_lanes4(x.d).len() == 16 ==> mapping16(spec_lanes4(x.d), spec_lanes4(result.d), 1))]
 #[inline(always)]
 pub(crate) fn undiagonalize<V: LaneWords4>(x: State<V>) -> State<V> {
     proof! {
@@ -330,8 +335,9 @@ Use the platform-independent extract/insert implementation on both endiannesses
 so the proof can track the wrapping low pair and unchanged nonce by word index.
 */
 #[verus_verify]
-#[verus_spec(r => ensures pair(spec_vec4(r), 0) == (pair(spec_vec4(d), 0) + i) as u64,
-    spec_vec4(r)[2] == spec_vec4(d)[2], spec_vec4(r)[3] == spec_vec4(d)[3])]
+#[verus_spec(r => requires V::obeys_vec4(),
+    ensures pair(spec_vec4(r), 0) == (pair(spec_vec4(d), 0) + i) as u64,
+        spec_vec4(r)[2] == spec_vec4(d)[2], spec_vec4(r)[3] == spec_vec4(d)[3])]
 #[inline(always)]
 fn add_pos<V: Vec4<u32> + Copy>(d: V, i: u64) -> V {
     let pos0 = ((d.extract(1) as u64) << 32) | d.extract(0) as u64;
@@ -344,8 +350,8 @@ fn add_pos<V: Vec4<u32> + Copy>(d: V, i: u64) -> V {
     d.insert((pos >> 32) as u32, 1).insert(pos as u32, 0)
 }
 
-// Only 128-bit storage has the original unconditional four-word view.
-// The wide path must explicitly discharge StoreSpec::preserves_words.
+// Narrow storage identifies the layout. The machine and destination type
+// must also satisfy the four-word unpack law.
 verus! {
 pub trait SimdStorage: Copy {
     open spec fn narrow() -> bool { false }
@@ -369,7 +375,8 @@ Use add_pos for each offset to reuse its counter and nonce postcondition.
 */
 #[verus_verify]
 #[verus_spec(r =>
-    requires <Q as crate::external::LanesSpec<[U; 4]>>::obeys_lanes(),
+    requires Mach::preserves_vec4::<vec128_storage, U>(), U::obeys_vec4(),
+        <Q as crate::external::LanesSpec<[U; 4]>>::obeys_lanes(),
         forall|a: [U; 4]| #[trigger] <Q as crate::external::LanesSpec<[U; 4]>>::lanes(a)
             == Seq::new(16, |i: int| spec_vec4(a[i / 4])[i % 4]),
     ensures spec_lanes4(r).len() == 16,
@@ -401,7 +408,7 @@ Keep the original types at the call site and check the body parametrically.
 #[cfg(target_endian = "little")]
 #[verus_verify]
 #[verus_spec(r =>
-    requires ops::counter_ops::<V, W, S, O>(),
+    requires ops::counter_ops::<V, W, S, O>(), Mach::preserves_vec4::<vec128_storage, V>(),
     ensures spec_lanes4(r).len() == 16,
         ops::words(spec_lanes4(r)) == ops::counters(spec_vec4(d)))]
 fn d0123<Mach: Machine, V, W, S: SimdStorage, O>(m: Mach, d: vec128_storage) -> O
@@ -437,6 +444,9 @@ struct WideBatch {
 #[verus_verify]
 #[verus_spec(batch =>
     requires ops::refill_ops::<U, Q>(), ops::counter_ops::<V, W, S, Q>(), ops::ops::<Q>(16),
+        U::obeys_vec4(), Q::obeys_shuffle(),
+        Mach::preserves_vec4::<vec128_storage, U>(),
+        Mach::preserves_vec4::<vec128_storage, V>(),
     ensures refill::batch_ok(batch, *state, drounds as nat))]
 /* Origin Rust:
 fn refill_wide_impl<Mach: Machine>(m: Mach, state: &mut ChaCha, drounds: u32, out: &mut [u32; BUFSZ])
@@ -487,6 +497,7 @@ where
     }
     #[verus_spec(invariant
         ops::ops::<Q>(16),
+        Q::obeys_shuffle(),
         ops::width(x, 16),
         refill::progress(x, *state, drounds as nat, (drounds - _i) as nat),
     )]

@@ -23,23 +23,16 @@ pub open spec fn spec_u32_byte(word: u32, k: int) -> u8 {
     else if k == 2 { (word >> 16) as u8 }
     else { (word >> 24) as u8 }
 }
-pub open spec fn spec_words_to_le_bytes(words: Seq<u32>) -> Seq<u8> {
-    Seq::new(words.len() * 4, |i: int| spec_u32_byte(words[i / 4], i % 4))
-}
 #[verifier::external_trait_specification]
 #[verifier::external_trait_extension(StoreSpec via StoreSpecImpl)]
 pub trait ExStore<S> {
     spec fn preserves_words() -> bool;
     type ExternalTraitSpecificationFor: Store<S>;
 }
-// sse2.rs:54-95. The 32-byte AVX2 implementation uses vec256_storage.
+// Only the trait declaration is needed for the Machine bounds.
 #[verifier::external_trait_specification]
 pub trait ExStoreBytes {
     type ExternalTraitSpecificationFor: StoreBytes;
-    fn write_le(self, out: &mut [u8])
-        where Self: Store<vec128_storage> + Vec4<u32>
-        requires old(out)@.len() == 16,
-        ensures final(out)@ == spec_words_to_le_bytes(spec_vec4(self));
 }
 #[verifier::external_trait_specification]
 #[verifier::external_trait_extension(LanesSpec via LanesSpecImpl)]
@@ -53,29 +46,29 @@ pub trait ExMultiLane<A> {
         ensures Self::obeys_lanes() ==> spec_lanes4(r) == Self::lanes(a);
 }
 #[verifier::external_trait_specification]
+#[verifier::external_trait_extension(MachineSpec via MachineSpecImpl)]
 pub trait ExMachine: Sized + Copy {
+    spec fn preserves_vec4<S, V: Store<S>>() -> bool;
     type ExternalTraitSpecificationFor: Machine;
     fn vec<V: ppv_lite86::MultiLane<A>, A>(self, a:A) -> (r:V)
         ensures V::obeys_lanes() ==> spec_lanes4(r) == V::lanes(a);
     fn unpack<S: crate::guts::SimdStorage, V: Store<S>>(self, s: S) -> (r: V)
-        ensures S::narrow() ==> spec_vec4(r) == spec_vec4(s),
+        ensures S::narrow() && Self::preserves_vec4::<S, V>() ==> spec_vec4(r) == spec_vec4(s),
             V::preserves_words() ==> spec_lanes4(r) == spec_lanes4(s);
-    fn read_le<V>(self, input: &[u8]) -> (r: V)
-        where V: StoreBytes + Store<vec128_storage> + Vec4<u32>
-        requires input@.len() == 16,
-        ensures spec_vec4(r) == Seq::new(4, |i: int| crate::guts::spec_read_u32le(input@.subrange(4 * i, 4 * i + 4)));
 }
 #[verifier::external_trait_specification]
+#[verifier::external_trait_extension(Vec4Spec via Vec4SpecImpl)]
 pub trait ExVec4<W> {
+    spec fn obeys_vec4() -> bool;
     type ExternalTraitSpecificationFor: Vec4<W>;
     fn extract(self, i: u32) -> (r: W)
         where W: SpecScalar
         requires i < 4,
-        ensures r.spec_scalar() == spec_vec4(self)[i as int];
+        ensures Self::obeys_vec4() ==> r.spec_scalar() == spec_vec4(self)[i as int];
     fn insert(self, w: W, i: u32) -> (r: Self)
         where W: SpecScalar
         requires i < 4,
-        ensures spec_vec4(r) == spec_vec4(self).update(i as int, w.spec_scalar());
+        ensures Self::obeys_vec4() ==> spec_vec4(r) == spec_vec4(self).update(i as int, w.spec_scalar());
 }
 // sse2.rs:578-606. A partial final group is outside the SIMD domain.
 pub open spec fn lane_index(n: nat, i: int, k: int) -> int {
@@ -145,13 +138,15 @@ pub proof fn lemma_shuffle16(a: Seq<u32>)
     };
 }
 #[verifier::external_trait_specification]
+#[verifier::external_trait_extension(LaneWords4Spec via LaneWords4SpecImpl)]
 pub trait ExLaneWords4 {
+    spec fn obeys_shuffle() -> bool;
     type ExternalTraitSpecificationFor: LaneWords4;
     fn shuffle_lane_words1230(self) -> (r: Self)
-        ensures spec_lanes4(r) == spec_shuffle_lane_1230(spec_lanes4(self));
+        ensures Self::obeys_shuffle() ==> spec_lanes4(r) == spec_shuffle_lane_1230(spec_lanes4(self));
     fn shuffle_lane_words2301(self) -> (r: Self)
-        ensures spec_lanes4(r) == spec_shuffle_lane_2301(spec_lanes4(self));
+        ensures Self::obeys_shuffle() ==> spec_lanes4(r) == spec_shuffle_lane_2301(spec_lanes4(self));
     fn shuffle_lane_words3012(self) -> (r: Self)
-        ensures spec_lanes4(r) == spec_shuffle_lane_3012(spec_lanes4(self));
+        ensures Self::obeys_shuffle() ==> spec_lanes4(r) == spec_shuffle_lane_3012(spec_lanes4(self));
 }
 }
