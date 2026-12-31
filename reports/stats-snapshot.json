@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-31",
   "files": {
     "chacha.rs": {
       "budget": 2,
@@ -74,10 +74,10 @@
     "guts.rs": {
       "budget": 128,
       "mainline_apis": 7,
-      "proof_all": 174,
-      "proof_to_exec_ratio": 3.053,
-      "rust_mode": 138,
-      "spec_all": 171,
+      "proof_all": 175,
+      "proof_to_exec_ratio": 3.142,
+      "rust_mode": 139,
+      "spec_all": 180,
       "trusted": 15,
       "unplanned": 0,
       "unverified": 0,
@@ -114,14 +114,14 @@
       "verified_pct": 0.0
     }
   },
-  "sha": "c40c001fd68e7cbae6dfb95793909d2dfc816213",
+  "sha": "78726ebb676ebec01c8d10c719de7b26e05b3754",
   "totals": {
     "budget": 130,
     "mainline_apis": 12,
-    "proof_all": 440,
-    "proof_to_exec_ratio": 8.774,
-    "rust_mode": 922,
-    "spec_all": 569,
+    "proof_all": 441,
+    "proof_to_exec_ratio": 8.861,
+    "rust_mode": 923,
+    "spec_all": 578,
     "trusted": 15,
     "unplanned": 0,
     "unverified": 0,
